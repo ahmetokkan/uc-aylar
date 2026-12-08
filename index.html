@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1f1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Üç Aylar">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>Üç Aylar</title>
+</head>
+<body>
+<main id="app">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>Üç Aylar</h1>
+        <p id="phase" class="muted"></p>
+      </div>
+      <button id="btnManage" class="icon-btn" aria-label="Görevleri düzenle">⚙︎</button>
+    </div>
+    <div class="streak-row">
+      <div class="streak">
+        <span class="streak-num" id="streakNum">0</span>
+        <span class="streak-lbl">günlük zincir</span>
+      </div>
+      <div class="mini-stats">
+        <div><b id="bestNum">0</b><span>en uzun</span></div>
+        <div><b id="doneDays">0</b><span>tam gün</span></div>
+      </div>
+    </div>
+    <div class="season">
+      <div class="season-bar"><div id="seasonFill"></div></div>
+      <p id="seasonText" class="muted small"></p>
+    </div>
+  </header>
+
+  <div id="special" class="special hidden"></div>
+
+  <nav class="daynav">
+    <button id="prevDay" aria-label="Önceki gün">‹</button>
+    <div class="daynav-mid">
+      <div id="dayTitle"></div>
+      <div id="daySub" class="muted small"></div>
+    </div>
+    <button id="nextDay" aria-label="Sonraki gün">›</button>
+  </nav>
+
+  <section class="card">
+    <div class="card-head"><h2>Günlük Görevler</h2><span id="dailyProg" class="pill"></span></div>
+    <ul id="dailyList" class="tasks"></ul>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Haftalık Görevler</h2><span id="weeklyProg" class="pill"></span></div>
+    <p id="weekRange" class="muted small"></p>
+    <ul id="weeklyList" class="tasks"></ul>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Zincir</h2></div>
+    <div class="legend">
+      <span><i class="lg done"></i>Tam</span>
+      <span><i class="lg partial"></i>Yarım</span>
+      <span><i class="lg missed"></i>Kaçtı</span>
+      <span><i class="lg future"></i>Gelecek</span>
+    </div>
+    <div class="grid-head"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+    <div id="chain" class="chain"></div>
+    <p id="monthNote" class="muted small center"></p>
+  </section>
+
+  <p class="dua">“Allah'ım! Recep ve Şaban'ı bize mübarek kıl, bizi Ramazan'a ulaştır.”</p>
+</main>
+
+<dialog id="manage">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Görevleri Düzenle</h2>
+      <button class="icon-btn" data-close aria-label="Kapat">✕</button>
+    </div>
+
+    <h3>Günlük</h3>
+    <ul id="mDaily" class="mlist"></ul>
+    <h3>Haftalık</h3>
+    <ul id="mWeekly" class="mlist"></ul>
+
+    <form id="addForm" class="add">
+      <h3>Yeni görev</h3>
+      <input id="fName" required maxlength="40" placeholder="Görev adı (ör. Yasin okuma)" autocomplete="off">
+      <div class="row">
+        <input id="fIcon" maxlength="4" placeholder="✨" class="emoji" autocomplete="off">
+        <select id="fType">
+          <option value="daily">Günlük</option>
+          <option value="weekly">Haftalık</option>
+        </select>
+        <label class="target">Hedef <input id="fTarget" type="number" min="1" max="10000" value="1" inputmode="numeric"></label>
+      </div>
+      <p class="muted small">Hedef 1 ise tek dokunuşla işaretlenir; 1'den büyükse sayaç olur (ör. 100 salavat).</p>
+      <button class="primary" type="submit">Ekle</button>
+    </form>
+
+    <h3>Yedek</h3>
+    <p class="muted small">Veriler yalnızca bu cihazda saklanır. Ara sıra yedek almanı öneririm.</p>
+    <div class="row">
+      <button id="btnExport" type="button">Dışa aktar</button>
+      <label class="btn">İçe aktar<input id="fImport" type="file" accept="application/json,.json" hidden></label>
+    </div>
+    <button id="btnReset" class="danger" type="button">Tüm verileri sıfırla</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
