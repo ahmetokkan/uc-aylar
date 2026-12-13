@@ -1,5 +1,5 @@
 // Çevrimdışı çalışma için önbellek. Dosyaları güncellediğinde sürümü artır.
-const CACHE = 'ucaylar-v1';
+const CACHE = 'ucaylar-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -34,5 +34,27 @@ self.addEventListener('fetch', (e) => {
         .catch(() => cached);
       return cached || network;
     })
+  );
+});
+
+// Sunucudan gelen günlük hatırlatma
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = {}; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Üç Aylar', {
+    body: d.body || 'Bugünkü ibadet görevlerini işaretlemeyi unutma',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: 'ucaylar-daily',
+    data: { url: d.url || './' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) =>
+      cs.length ? cs[0].focus() : self.clients.openWindow(e.notification.data.url)
+    )
   );
 });

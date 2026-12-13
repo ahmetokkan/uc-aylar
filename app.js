@@ -25,6 +25,12 @@ const CONFIG = {
   ],
 };
 
+// Bildirim sunucusu (Cloudflare Worker) ve VAPID genel anahtarı
+CONFIG.push = {
+  server: 'https://ucaylar-push.nuryolcusu11.workers.dev',
+  vapidPublic: 'BP-aaaN_Y8Yqbjq6DIMh20LObtajgdOOXCBDSrQOMyfe2bfj4DnA34F-YHtWtxs4b_A7VFo9CZ6x6eOCCx2Va7w',
+};
+
 const DEFAULT_TASKS = [
   { id: 'kuran',    name: "Kur'an-ı Kerim okuma", type: 'daily', target: 1,   icon: '📖' },
   { id: 'teheccud', name: 'Teheccüd namazı',      type: 'daily', target: 1,   icon: '🌙' },
@@ -367,6 +373,67 @@ $('#btnReset').onclick = () => {
   save(); renderManage(); render();
 };
 
+/* ---------------- Bildirim (Web Push) ---------------- */
+const NOTIF_KEY = 'ucaylar.notif';
+function notifPref() {
+  try { return { on: false, time: '20:00', ...JSON.parse(localStorage.getItem(NOTIF_KEY)) }; }
+  catch (e) { return { on: false, time: '20:00' }; }
+}
+function urlB64(s) {
+  const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+async function postJSON(path, body) {
+  const r = await fetch(CONFIG.push.server + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error('Bildirim sunucusuna ulaşılamadı (' + r.status + ')');
+  return r;
+}
+async function enableNotif(time) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    throw new Error('Bildirimler bu tarayıcıda desteklenmiyor. Uygulamayı ana ekrandan açın.');
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') {
+    throw new Error('Bildirim izni verilmedi. Ayarlar > Bildirimler > Üç Aylar bölümünden açabilirsin.');
+  }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(CONFIG.push.vapidPublic) });
+  }
+  await postJSON('/subscribe', { subscription: sub.toJSON(), time });
+}
+async function disableNotif() {
+  const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.ready : null;
+  const sub = reg && (await reg.pushManager.getSubscription());
+  if (sub) {
+    await postJSON('/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe();
+  }
+}
+function renderNotif() {
+  const p = notifPref();
+  $('#nOn').checked = p.on;
+  $('#nTime').value = p.time;
+}
+async function changeNotif() {
+  const on = $('#nOn').checked, time = $('#nTime').value;
+  if (!/^\d{2}:\d{2}$/.test(time)) return;
+  try {
+    if (on) await enableNotif(time); else await disableNotif();
+    localStorage.setItem(NOTIF_KEY, JSON.stringify({ on, time }));
+    toast(on ? `Her gün ${time} için bildirim açıldı` : 'Bildirimler kapatıldı');
+  } catch (e) {
+    $('#nOn').checked = false;
+    localStorage.setItem(NOTIF_KEY, JSON.stringify({ on: false, time }));
+    toast(e.message);
+  }
+}
+$('#nOn').onchange = changeNotif;
+$('#nTime').onchange = changeNotif;
+
 /* ---------------- Genel ---------------- */
 let toastTimer;
 function toast(msg) {
@@ -379,7 +446,7 @@ function toast(msg) {
 function vibrate(p) { if (navigator.vibrate) navigator.vibrate(p); }
 
 const dlg = $('#manage');
-$('#btnManage').onclick = () => { renderManage(); dlg.showModal(); };
+$('#btnManage').onclick = () => { renderManage(); renderNotif(); dlg.showModal(); };
 dlg.addEventListener('click', (e) => {
   if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
 });
